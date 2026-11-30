@@ -759,23 +759,21 @@ const $ = id => document.getElementById(id);
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 /* Theme + Animations are per-device settings (Settings popup), stored like sound.
    Theme: 'dark' (default) | 'light' — the device's color scheme is ignored.
-   Animations: 'auto' (match the device's reduced-motion setting, default) |
-   'full' (always animate, e.g. when Windows "Animation effects" is off) | 'reduced'.
+   Animations: 'full' (default for everyone) | 'reduced' (only when the student picks it).
+   The device's own reduce-motion flag is never read: many school computers have it on, which froze the animations.
    `reduceMotion` is what every JS animation checks; the :root.rm class drives CSS. */
 const THEME_KEY = 'monopoly_bioquest_theme', MOTION_KEY = 'monopoly_bioquest_motion';
 function loadPref(key, ok, dflt){ try{ const v = localStorage.getItem(key); return ok.includes(v) ? v : dflt; }catch(e){ return dflt; } }
 function savePref(key, v){ try{ localStorage.setItem(key, v); }catch(e){} }
 let THEME = loadPref(THEME_KEY, ['dark','light'], 'dark');
-let MOTION = loadPref(MOTION_KEY, ['auto','full','reduced'], 'auto');
-const mqReduce = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : {matches:false};
+let MOTION = loadPref(MOTION_KEY, ['full','reduced'], 'full');   // an older saved 'auto' falls back to 'full'
 let reduceMotion = false;
 function applyTheme(){ document.documentElement.dataset.theme = THEME; }
 function applyMotion(){
-  reduceMotion = MOTION === 'reduced' || (MOTION === 'auto' && !!mqReduce.matches);
+  reduceMotion = MOTION === 'reduced';
   document.documentElement.classList.toggle('rm', reduceMotion);
 }
 applyTheme(); applyMotion();
-if(mqReduce.addEventListener) mqReduce.addEventListener('change', applyMotion);
 
 /* ============================================================
    BIG FOUR NUMBERS — approximate, verify against Mr. Rankin's notes.
@@ -4261,8 +4259,8 @@ function settingsBodyHTML(){
       '<button class="btn" data-popact="confirmReset">Reset my progress</button>' +
     '</div>' +
     segHTML('Theme', [['dark','Dark'], ['light','Light']], THEME, 'theme') +
-    segHTML('Animations', [['auto','Match my device'], ['full','Full'], ['reduced','Reduced']], MOTION, 'motion') +
-    '<p class="set-note">' + (MOTION === 'auto' ? (mqReduce.matches ? 'Your device asks for reduced motion, so dice, hops, and card flights are simplified. Choose Full to see them anyway.' : 'Your device allows motion, so everything animates.') : MOTION === 'full' ? 'Dice tumble, pieces hop, and cards fly even if your device asks for reduced motion.' : 'Animations are simplified: results appear right away.') + '</p>' +
+    segHTML('Animations', [['full','Full'], ['reduced','Reduced']], MOTION, 'motion') +
+    '<p class="set-note">' + (MOTION === 'full' ? 'Dice tumble, pieces hop, and cards fly.' : 'Animations are simplified: results appear right away.') + '</p>' +
     '<p class="popup-txt" style="margin-top:14px;font-weight:600">Your game piece</p>' + piecePickerHTML(PLAYER.piece, PLAYER.color, 'set') +
     '<div class="popup-actions"><button class="btn btn-primary" data-popact="closePopup">Done</button></div>';
 }
